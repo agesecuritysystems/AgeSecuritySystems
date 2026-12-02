@@ -23,7 +23,7 @@ app.all("/api.auth/{*any}", authHandler)
     app.get("/api/v1/health", (_req, res) => {
         res.status(200).json({
             success: true,
-            message: "Server is running very fast "
+            message: "Server is running very fast (👉ﾟヮﾟ)👉"
         })
     });
 
