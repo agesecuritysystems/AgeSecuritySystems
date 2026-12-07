@@ -94,3 +94,17 @@ customer accounts, dealer accounts, invoices and orders.
 - If an architectural change is necessary,
   explain the reason before implementing it.
 - Prefer incremental, verifiable changes.
+
+
+
+## 10. Before writing code:
+
+Read backend/AGENTS.md.  for backend code 
+
+Read backend/AGENTS.md.  for frontend code
+
+Inspect the existing Prisma schema and current Customer module.
+
+Inspect the existing Auth and User modules.
+
+Verify the actual Dealer model fields, relations, and enums.
