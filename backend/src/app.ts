@@ -8,12 +8,12 @@ const createServer = (): Application => {
 
     app.use(
         cors({
-            origin: process.env.CLIENT_URL,
+             origin: process.env.FRONTEND_URL,
             credentials: true
         })
     )
 // better auth handler - must be before express.json()
-app.all("/api.auth/{*any}", authHandler)    
+app.all("/api/auth/{*any}", authHandler)    
 
     app.use(express.json());
     app.get("/", (_req, res) => {
@@ -26,8 +26,6 @@ app.all("/api.auth/{*any}", authHandler)
             message: "Server is running very fast (👉ﾟヮﾟ)👉"
         })
     });
-
-    //  app.use("/api/v1/auth", authRoutes)
 
     return app
 }
