@@ -11,6 +11,9 @@ import dealerRoutes from "./modules/dealers/dealer.routes.js";
 import inventoryRoutes from "./modules/inventory/inventory.routes.js";
 import orderRoutes from "./modules/orders/order.routes.js";
 import invoiceRoutes from "./modules/invoices/invoice.routes.js";
+import paymentRoutes from "./modules/payments/payment.routes.js";
+import serviceRequestRoutes from "./modules/service-requests/service-request.routes.js";
+import dashboardRoutes from "./modules/dashboard/dashboard.routes.js";
 import {
   notFoundHandler,
   errorHandler,
@@ -51,6 +54,9 @@ const createServer = (): Application => {
   app.use("/api/v1/inventory", inventoryRoutes);
   app.use("/api/v1/orders", orderRoutes);
   app.use("/api/v1/invoices", invoiceRoutes);
+  app.use("/api/v1/payments", paymentRoutes);
+  app.use("/api/v1/service-requests", serviceRequestRoutes);
+  app.use("/api/v1/dashboard", dashboardRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
