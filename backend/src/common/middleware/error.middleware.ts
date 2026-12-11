@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 
 import { Prisma } from "../../../generated/prisma/client";
-import { AppError } from "../utils/api-error.js";
+import AppError from "../utils/api-error.js";
 
 export const notFoundHandler: RequestHandler = (_req, res) => {
   res.status(404).json({

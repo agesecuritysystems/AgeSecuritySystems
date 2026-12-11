@@ -1,5 +1,5 @@
 import { prisma } from "../../common/config/db/prisma.js";
-import { AppError } from "../../common/utils/api-error.js";
+import AppError from "../../common/utils/api-error.js";
 import { buildPaginationMeta } from "../../common/utils/pagination.js";
 import type { Prisma } from "../../../generated/prisma/client";
 import type {

@@ -6,6 +6,37 @@ import { prisma } from "../../common/config/db/prisma.js";
 
 import type { AuthSession, AppRole } from "./auth.types.js";
 
+// Check whether a user has any of the allowed roles
+export const hasAnyRole = async (
+    userId: string,
+    allowedRoles: AppRole[],
+): Promise<boolean> => {
+    const assignment = await prisma.userRoleAssignment.findFirst({
+        where: {
+            userId,
+            role: {
+                in: allowedRoles,
+            },
+        },
+        select: { id: true },
+    });
+
+    return assignment !== null;
+};
+
+// Attach session if authenticated, without rejecting anonymous callers
+export const optionalAuth: RequestHandler = async (req, res, next) => {
+    const session = await auth.api.getSession({
+        headers: fromNodeHeaders(req.headers),
+    });
+
+    if (session) {
+        res.locals.auth = session;
+    }
+
+    next();
+};
+
 // Check whether the user is authenticated
 export const requireAuth: RequestHandler = async (req, res, next) => {
     const session = await auth.api.getSession({
@@ -40,16 +71,9 @@ export const requireRole = (...allowedRoles: AppRole[]): RequestHandler => {
             return;
         }
 
-        const assignment = await prisma.userRoleAssignment.findFirst({
-            where: {
-                userId: session.user.id,
-                role: {
-                    in: allowedRoles,
-                },
-            },
-        });
+        const authorized = await hasAnyRole(session.user.id, allowedRoles);
 
-        if (!assignment) {
+        if (!authorized) {
             res.status(403).json({
                 success: false,
                 message: "You do not have permission to access this resource",
