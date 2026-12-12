@@ -14,6 +14,7 @@ import {
   WrenchIcon,
 } from "../../components/dashboard/DashboardIcons";
 import { applyForDealer, createMyServiceRequest } from "../../lib/api";
+import { getErrorMessage } from "../../lib/errors";
 import { formatDate, formatEnumLabel, formatInr } from "../../lib/format";
 import type {
   CustomerProfile,
@@ -154,7 +155,7 @@ export default function UserDashboard({
       setSrDesc("");
       setFeedback("Service request submitted successfully.");
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Could not submit service request.");
+      setFeedback(getErrorMessage(err, "Could not submit service request."));
     } finally {
       setSubmitting(false);
     }
@@ -183,7 +184,7 @@ export default function UserDashboard({
           : "Preview: Dealer partner application submitted.",
       );
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Could not submit dealer application.");
+      setFeedback(getErrorMessage(err, "Could not submit dealer application."));
     } finally {
       setSubmitting(false);
     }

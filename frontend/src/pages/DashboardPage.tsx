@@ -32,13 +32,13 @@ import AdminDashboard from "../features/dashboard/AdminDashboard";
 import DealerDashboard from "../features/dashboard/DealerDashboard";
 import UserDashboard from "../features/dashboard/UserDashboard";
 import DashboardShell, { type DashboardNavItem } from "../layouts/DashboardShell";
+import { useAuth } from "../hooks/useAuth";
 import {
   fetchAdminDealers,
   fetchAdminOutstanding,
   fetchAdminOverview,
   fetchAdminSales,
   fetchAdminServiceRequests,
-  fetchCurrentUser,
   fetchMyCustomerProfile,
   fetchMyDealerProfile,
   fetchMyInvoices,
@@ -47,8 +47,8 @@ import {
   fetchMyPayments,
   fetchMyServiceRequests,
   fetchProducts,
-  signOut,
 } from "../lib/api";
+import { resolveDashboardRoleFromProfile } from "../types/auth";
 import type {
   AdminDashboardOverview,
   AdminOutstandingReport,
@@ -70,17 +70,6 @@ interface DashboardPageProps {
   onNavigateHome: () => void;
 }
 
-function resolveUserRole(user: CurrentUserProfile): DashboardLayoutRole {
-  const roles = new Set(user.roleAssignments.map((r) => r.role));
-  if (roles.has("ADMIN") || roles.has("STAFF")) {
-    return "admin";
-  }
-  if (roles.has("DEALER") || user.customerProfile?.dealer?.status === "ACTIVE") {
-    return "dealer";
-  }
-  return "user";
-}
-
 function computeDateRange(range: "all" | "30d" | "90d"): { fromDate?: string; toDate?: string } {
   if (range === "all") return {};
   const now = new Date();
@@ -93,8 +82,8 @@ function computeDateRange(range: "all" | "30d" | "90d"): { fromDate?: string; to
 }
 
 export default function DashboardPage({ initialRole = "user", onNavigateHome }: DashboardPageProps) {
-  const [liveUser, setLiveUser] = useState<CurrentUserProfile | null>(null);
-  const [activeRole, setActiveRole] = useState<DashboardLayoutRole>(initialRole);
+  const { profile: authProfile, refreshAuth, signOut: authSignOut } = useAuth();
+  const [roleOverride, setRoleOverride] = useState<DashboardLayoutRole | null>(null);
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -118,149 +107,197 @@ export default function DashboardPage({ initialRole = "user", onNavigateHome }: 
     useState<AdminOutstandingReport>(previewAdminOutstanding);
   const [adminRequests, setAdminRequests] = useState<ServiceRequest[]>(previewAdminServiceRequests);
 
+  const liveUser = authProfile;
   const isLiveSession = liveUser !== null;
   const isAdminUser = Boolean(
     liveUser?.roleAssignments.some((r) => r.role === "ADMIN" || r.role === "STAFF"),
   );
   const canSwitchPreviewRole = !isLiveSession || isAdminUser;
+  const activeRole: DashboardLayoutRole =
+    roleOverride ?? (liveUser ? resolveDashboardRoleFromProfile(liveUser) : initialRole);
 
-  const loadWorkspaceData = useCallback(
-    async (
-      userOverride?: CurrentUserProfile | null,
-      rangeOverride?: "all" | "30d" | "90d",
-      showSpinner = true,
-    ) => {
-      if (showSpinner) {
-        setLoadingLive(true);
+  const fetchWorkspaceSnapshot = useCallback(
+    async (user: CurrentUserProfile, range: "all" | "30d" | "90d") => {
+      const resolvedRole = resolveDashboardRoleFromProfile(user);
+      const productsPromise = fetchProducts();
+
+      if (resolvedRole === "admin") {
+        const rangeParams = computeDateRange(range);
+        const [ovRes, salesRes, dlrRes, outRes, srRes, prdRes] = await Promise.allSettled([
+          fetchAdminOverview(rangeParams),
+          fetchAdminSales(rangeParams),
+          fetchAdminDealers(),
+          fetchAdminOutstanding(),
+          fetchAdminServiceRequests(),
+          productsPromise,
+        ]);
+        return {
+          role: "admin" as const,
+          adminOverview: ovRes.status === "fulfilled" ? ovRes.value : undefined,
+          adminSales: salesRes.status === "fulfilled" ? salesRes.value : undefined,
+          adminDealers: dlrRes.status === "fulfilled" ? dlrRes.value.items : undefined,
+          adminOutstanding: outRes.status === "fulfilled" ? outRes.value : undefined,
+          adminRequests: srRes.status === "fulfilled" ? srRes.value.items : undefined,
+          products:
+            prdRes.status === "fulfilled" && prdRes.value.items.length > 0
+              ? prdRes.value.items
+              : undefined,
+        };
       }
-      try {
-        const user = userOverride !== undefined ? userOverride : await fetchCurrentUser();
-        setLiveUser(user);
-        if (!user) {
-          return;
-        }
 
-        const resolvedRole = resolveUserRole(user);
-        setActiveRole(resolvedRole);
+      const [custRes, dlrRes, ordRes, invRes, payRes, outRes, srRes, prdRes] =
+        await Promise.allSettled([
+          fetchMyCustomerProfile(),
+          fetchMyDealerProfile(),
+          fetchMyOrders(),
+          fetchMyInvoices(),
+          fetchMyPayments(),
+          fetchMyOutstanding(),
+          fetchMyServiceRequests(),
+          productsPromise,
+        ]);
 
-        const productsPromise = fetchProducts();
-
-        if (resolvedRole === "admin") {
-          const rangeParams = computeDateRange(rangeOverride ?? dateRange);
-          const [ovRes, salesRes, dlrRes, outRes, srRes, prdRes] = await Promise.allSettled([
-            fetchAdminOverview(rangeParams),
-            fetchAdminSales(rangeParams),
-            fetchAdminDealers(),
-            fetchAdminOutstanding(),
-            fetchAdminServiceRequests(),
-            productsPromise,
-          ]);
-          if (ovRes.status === "fulfilled") setAdminOverview(ovRes.value);
-          if (salesRes.status === "fulfilled") setAdminSales(salesRes.value);
-          if (dlrRes.status === "fulfilled") setAdminDealers(dlrRes.value.items);
-          if (outRes.status === "fulfilled") setAdminOutstanding(outRes.value);
-          if (srRes.status === "fulfilled") setAdminRequests(srRes.value.items);
-          if (prdRes.status === "fulfilled" && prdRes.value.items.length > 0) {
-            setProducts(prdRes.value.items);
-          }
-        } else {
-          const [custRes, dlrRes, ordRes, invRes, payRes, outRes, srRes, prdRes] =
-            await Promise.allSettled([
-              fetchMyCustomerProfile(),
-              fetchMyDealerProfile(),
-              fetchMyOrders(),
-              fetchMyInvoices(),
-              fetchMyPayments(),
-              fetchMyOutstanding(),
-              fetchMyServiceRequests(),
-              productsPromise,
-            ]);
-
-          if (custRes.status === "fulfilled") {
-            setCustomerProfile(custRes.value);
-          } else {
-            setCustomerProfile({
-              id: "pending-customer",
-              type: "INDIVIDUAL",
-              name: user.name,
-              phone: null,
-              email: user.email,
-              gstin: null,
-              pan: null,
-              userId: user.id,
-              addresses: [],
-              contacts: [],
-              dealer: null,
-            });
-          }
-
-          if (dlrRes.status === "fulfilled") {
-            setMyDealer(dlrRes.value);
-          }
-          setMyOrders(ordRes.status === "fulfilled" ? ordRes.value.items : []);
-          setMyInvoices(invRes.status === "fulfilled" ? invRes.value.items : []);
-          setMyPayments(payRes.status === "fulfilled" ? payRes.value.items : []);
-          if (outRes.status === "fulfilled") {
-            setMyOutstanding(outRes.value);
-          } else {
-            setMyOutstanding({
-              customer: {
-                id: "pending",
-                type: "INDIVIDUAL",
+      return {
+        role: resolvedRole,
+        customerProfile:
+          custRes.status === "fulfilled"
+            ? custRes.value
+            : {
+                id: "pending-customer",
+                type: "INDIVIDUAL" as const,
                 name: user.name,
                 phone: null,
                 email: user.email,
                 gstin: null,
+                pan: null,
+                userId: user.id,
+                addresses: [],
+                contacts: [],
                 dealer: null,
               },
-              summary: {
-                totalInvoiced: "0.00",
-                totalCompletedPayments: "0.00",
-                totalAllocatedPayments: "0.00",
-                unallocatedCredit: "0.00",
-                totalInvoiceBalanceDue: "0.00",
-                netOutstandingBalance: "0.00",
-                overdueAmount: "0.00",
-                completedPaymentCount: 0,
-                openInvoiceCount: 0,
+        myDealer: dlrRes.status === "fulfilled" ? dlrRes.value : undefined,
+        myOrders: ordRes.status === "fulfilled" ? ordRes.value.items : [],
+        myInvoices: invRes.status === "fulfilled" ? invRes.value.items : [],
+        myPayments: payRes.status === "fulfilled" ? payRes.value.items : [],
+        myOutstanding:
+          outRes.status === "fulfilled"
+            ? outRes.value
+            : {
+                customer: {
+                  id: "pending",
+                  type: "INDIVIDUAL" as const,
+                  name: user.name,
+                  phone: null,
+                  email: user.email,
+                  gstin: null,
+                  dealer: null,
+                },
+                summary: {
+                  totalInvoiced: "0.00",
+                  totalCompletedPayments: "0.00",
+                  totalAllocatedPayments: "0.00",
+                  unallocatedCredit: "0.00",
+                  totalInvoiceBalanceDue: "0.00",
+                  netOutstandingBalance: "0.00",
+                  overdueAmount: "0.00",
+                  completedPaymentCount: 0,
+                  openInvoiceCount: 0,
+                },
+                openInvoices: [],
               },
-              openInvoices: [],
-            });
-          }
-          setMyRequests(srRes.status === "fulfilled" ? srRes.value.items : []);
-          if (prdRes.status === "fulfilled" && prdRes.value.items.length > 0) {
-            setProducts(prdRes.value.items);
-          }
+        myRequests: srRes.status === "fulfilled" ? srRes.value.items : [],
+        products:
+          prdRes.status === "fulfilled" && prdRes.value.items.length > 0
+            ? prdRes.value.items
+            : undefined,
+      };
+    },
+    [],
+  );
+
+  const loadWorkspaceData = useCallback(
+    async (userOverride?: CurrentUserProfile | null, rangeOverride?: "all" | "30d" | "90d") => {
+      setLoadingLive(true);
+      try {
+        const user = userOverride !== undefined ? userOverride : await refreshAuth();
+        if (!user) return;
+        const snapshot = await fetchWorkspaceSnapshot(user, rangeOverride ?? dateRange);
+        if (snapshot.role === "admin") {
+          if (snapshot.adminOverview) setAdminOverview(snapshot.adminOverview);
+          if (snapshot.adminSales) setAdminSales(snapshot.adminSales);
+          if (snapshot.adminDealers) setAdminDealers(snapshot.adminDealers);
+          if (snapshot.adminOutstanding) setAdminOutstanding(snapshot.adminOutstanding);
+          if (snapshot.adminRequests) setAdminRequests(snapshot.adminRequests);
+          if (snapshot.products) setProducts(snapshot.products);
+        } else {
+          setCustomerProfile(snapshot.customerProfile);
+          if (snapshot.myDealer) setMyDealer(snapshot.myDealer);
+          setMyOrders(snapshot.myOrders);
+          setMyInvoices(snapshot.myInvoices);
+          setMyPayments(snapshot.myPayments);
+          setMyOutstanding(snapshot.myOutstanding);
+          setMyRequests(snapshot.myRequests);
+          if (snapshot.products) setProducts(snapshot.products);
         }
-      } catch {
-        // No active session or backend offline: stay cleanly in Preview Mode
-        setLiveUser(null);
       } finally {
         setLoadingLive(false);
       }
     },
-    [dateRange],
+    [dateRange, fetchWorkspaceSnapshot, refreshAuth],
   );
 
+  const resetPreviewData = useCallback(() => {
+    setCustomerProfile(previewUserCustomer);
+    setMyDealer(previewDealerProfile);
+    setMyOrders(previewUserOrders);
+    setMyInvoices(previewUserInvoices);
+    setMyPayments(previewUserPayments);
+    setMyOutstanding(previewUserOutstanding);
+    setMyRequests(previewUserServiceRequests);
+    setAdminOverview(previewAdminOverview);
+    setAdminSales(previewAdminSales);
+    setAdminDealers(previewAdminDealers);
+    setAdminOutstanding(previewAdminOutstanding);
+    setAdminRequests(previewAdminServiceRequests);
+    setRoleOverride(null);
+    setActiveTab("overview");
+  }, []);
+
   useEffect(() => {
+    if (!authProfile) return;
     let active = true;
-    fetchCurrentUser()
-      .then((user) => {
-        if (active) {
-          void loadWorkspaceData(user, dateRange, false);
+    fetchWorkspaceSnapshot(authProfile, dateRange)
+      .then((snapshot) => {
+        if (!active) return;
+        if (snapshot.role === "admin") {
+          if (snapshot.adminOverview) setAdminOverview(snapshot.adminOverview);
+          if (snapshot.adminSales) setAdminSales(snapshot.adminSales);
+          if (snapshot.adminDealers) setAdminDealers(snapshot.adminDealers);
+          if (snapshot.adminOutstanding) setAdminOutstanding(snapshot.adminOutstanding);
+          if (snapshot.adminRequests) setAdminRequests(snapshot.adminRequests);
+          if (snapshot.products) setProducts(snapshot.products);
+        } else {
+          setCustomerProfile(snapshot.customerProfile);
+          if (snapshot.myDealer) setMyDealer(snapshot.myDealer);
+          setMyOrders(snapshot.myOrders);
+          setMyInvoices(snapshot.myInvoices);
+          setMyPayments(snapshot.myPayments);
+          setMyOutstanding(snapshot.myOutstanding);
+          setMyRequests(snapshot.myRequests);
+          if (snapshot.products) setProducts(snapshot.products);
         }
+        setRoleOverride(null);
       })
       .catch(() => {
-        // Unauthenticated or backend offline: stay in Preview Mode
+        // Keep current state if sync fails
       });
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authProfile, dateRange, fetchWorkspaceSnapshot]);
 
   const handleRoleChange = (nextRole: DashboardLayoutRole) => {
-    setActiveRole(nextRole);
+    setRoleOverride(nextRole);
     setActiveTab("overview");
     setSearchQuery("");
   };
@@ -274,23 +311,9 @@ export default function DashboardPage({ initialRole = "user", onNavigateHome }: 
 
   const handleSignOut = async () => {
     try {
-      await signOut();
+      await authSignOut();
     } finally {
-      setLiveUser(null);
-      setCustomerProfile(previewUserCustomer);
-      setMyDealer(previewDealerProfile);
-      setMyOrders(previewUserOrders);
-      setMyInvoices(previewUserInvoices);
-      setMyPayments(previewUserPayments);
-      setMyOutstanding(previewUserOutstanding);
-      setMyRequests(previewUserServiceRequests);
-      setAdminOverview(previewAdminOverview);
-      setAdminSales(previewAdminSales);
-      setAdminDealers(previewAdminDealers);
-      setAdminOutstanding(previewAdminOutstanding);
-      setAdminRequests(previewAdminServiceRequests);
-      setActiveRole("user");
-      setActiveTab("overview");
+      resetPreviewData();
     }
   };
 

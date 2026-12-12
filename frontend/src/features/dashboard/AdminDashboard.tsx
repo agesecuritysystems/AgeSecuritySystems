@@ -15,6 +15,7 @@ import {
   TrendUpIcon,
 } from "../../components/dashboard/DashboardIcons";
 import { updateDealerStatus } from "../../lib/api";
+import { getErrorMessage } from "../../lib/errors";
 import { formatDate, formatEnumLabel, formatInr, formatInrCompact } from "../../lib/format";
 import type {
   AdminDashboardOverview,
@@ -125,7 +126,7 @@ export default function AdminDashboard({
       }
       setFeedback(`Dealer status updated to ${formatEnumLabel(nextStatus)}.`);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Failed to update dealer status.");
+      setFeedback(getErrorMessage(err, "Failed to update dealer status."));
     } finally {
       setBusyDealerId(null);
     }

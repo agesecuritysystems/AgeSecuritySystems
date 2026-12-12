@@ -1,8 +1,20 @@
+import {
+  signInWithEmail as authSignInWithEmail,
+  signUpWithEmail as authSignUpWithEmail,
+  signOutUser,
+} from "../api/auth.api";
+import {
+  ApiClientError,
+  apiGet,
+  apiPaginatedGet,
+  apiPatch,
+  apiPost,
+} from "../api/client";
+import { fetchCurrentUser } from "../api/user.api";
 import type {
   AdminDashboardOverview,
   AdminOutstandingReport,
   AdminSalesAnalytics,
-  CurrentUserProfile,
   CustomerProfile,
   DealerRecord,
   DealerStatus,
@@ -16,107 +28,18 @@ import type {
   ServiceRequestType,
 } from "../types/dashboard";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
+export { ApiClientError, fetchCurrentUser };
 
-interface ApiSuccessResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-  pagination?: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
+export function signInWithEmail(email: string, password: string): Promise<void> {
+  return authSignInWithEmail({ email, password });
 }
 
-export class ApiClientError extends Error {
-  status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
+export function signUpWithEmail(name: string, email: string, password: string): Promise<void> {
+  return authSignUpWithEmail({ name, email, password });
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
-
-  if (res.status === 204) {
-    return undefined as T;
-  }
-
-  const text = await res.text();
-  let json: Record<string, unknown> | null = null;
-  if (text) {
-    try {
-      json = JSON.parse(text) as Record<string, unknown>;
-    } catch {
-      throw new ApiClientError(res.status, res.statusText || "Unexpected server response");
-    }
-  }
-
-  if (!res.ok) {
-    const message =
-      (json && typeof json.message === "string" && json.message) ||
-      res.statusText ||
-      "Request failed";
-    throw new ApiClientError(res.status, message);
-  }
-
-  return json as T;
-}
-
-async function apiGet<T>(path: string): Promise<T> {
-  const res = await request<ApiSuccessResponse<T>>(path, { method: "GET" });
-  return res.data;
-}
-
-async function apiPaginatedGet<T>(path: string): Promise<{
-  items: T[];
-  total: number;
-}> {
-  const res = await request<ApiSuccessResponse<T[]>>(path, { method: "GET" });
-  return {
-    items: Array.isArray(res.data) ? res.data : [],
-    total: res.pagination?.total ?? (Array.isArray(res.data) ? res.data.length : 0),
-  };
-}
-
-export async function signInWithEmail(email: string, password: string): Promise<void> {
-  await request<unknown>("/api/auth/sign-in/email", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
-}
-
-export async function signUpWithEmail(
-  name: string,
-  email: string,
-  password: string,
-): Promise<void> {
-  await request<unknown>("/api/auth/sign-up/email", {
-    method: "POST",
-    body: JSON.stringify({ name, email, password }),
-  });
-}
-
-export async function signOut(): Promise<void> {
-  await request<unknown>("/api/auth/sign-out", {
-    method: "POST",
-    body: JSON.stringify({}),
-  });
-}
-
-export function fetchCurrentUser(): Promise<CurrentUserProfile> {
-  return apiGet<CurrentUserProfile>("/api/v1/users/me");
+export function signOut(): Promise<void> {
+  return signOutUser();
 }
 
 export function fetchMyCustomerProfile(): Promise<CustomerProfile> {
@@ -136,10 +59,7 @@ export function applyForDealer(payload: {
     gstin?: string;
   };
 }): Promise<DealerRecord> {
-  return request<ApiSuccessResponse<DealerRecord>>("/api/v1/dealers/apply", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  }).then((r) => r.data);
+  return apiPost<DealerRecord>("/api/v1/dealers/apply", payload);
 }
 
 export function fetchMyOrders(): Promise<{ items: SalesOrder[]; total: number }> {
@@ -151,10 +71,7 @@ export function createMyOrder(payload: {
   notes?: string | null;
   items: Array<{ productId: string; quantity: number }>;
 }): Promise<SalesOrder> {
-  return request<ApiSuccessResponse<SalesOrder>>("/api/v1/orders/me", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  }).then((r) => r.data);
+  return apiPost<SalesOrder>("/api/v1/orders/me", payload);
 }
 
 export function fetchMyInvoices(): Promise<{ items: SalesInvoice[]; total: number }> {
@@ -180,10 +97,7 @@ export function createMyServiceRequest(payload: {
   description?: string | null;
   addressId?: string | null;
 }): Promise<ServiceRequest> {
-  return request<ApiSuccessResponse<ServiceRequest>>("/api/v1/service-requests/me", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  }).then((r) => r.data);
+  return apiPost<ServiceRequest>("/api/v1/service-requests/me", payload);
 }
 
 export function fetchProducts(): Promise<{ items: ProductItem[]; total: number }> {
@@ -244,10 +158,7 @@ export function updateDealerStatus(
   dealerId: string,
   payload: { status: DealerStatus; creditLimit?: string },
 ): Promise<DealerRecord> {
-  return request<ApiSuccessResponse<DealerRecord>>(`/api/v1/dealers/${dealerId}`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  }).then((r) => r.data);
+  return apiPatch<DealerRecord>(`/api/v1/dealers/${dealerId}`, payload);
 }
 
 export function fetchAdminOrders(): Promise<{ items: SalesOrder[]; total: number }> {

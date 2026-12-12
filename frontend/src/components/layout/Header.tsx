@@ -1,6 +1,7 @@
-
 import { useState } from "react";
 import { useTheme, type Accent } from "../../context/ThemeContext";
+import { useAuth } from "../../hooks/useAuth";
+import { navigate, ROUTES } from "../../routes/paths";
 import type { DashboardLayoutRole } from "../../types/dashboard";
 
 const links = [
@@ -22,6 +23,7 @@ interface HeaderProps {
 export default function Header({ onOpenDashboard }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { theme, accent, toggleTheme, setAccent } = useTheme();
+  const { user, isAuthenticated, isLoading, signOut } = useAuth();
 
   /*
    * Header always sits over the dark video background (dark glass overlay).
@@ -89,7 +91,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
         </a>
 
         {/* ── Desktop nav ── */}
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-5 md:flex">
 
           {links.map((link) => (
             <a
@@ -154,7 +156,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
             <button
               type="button"
               onClick={() => onOpenDashboard()}
-              className="rounded-lg px-4 py-2.5 text-sm font-semibold transition"
+              className="rounded-lg px-3.5 py-2 text-sm font-semibold transition"
               style={{
                 border: `1px solid ${hdrToggleBorder}`,
                 background: hdrToggleBg,
@@ -165,19 +167,61 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
             </button>
           )}
 
-          {/* CTA button */}
-          <a
-            href="#contact"
-            className="rounded-lg px-5 py-3 text-sm font-bold transition"
-            style={{
-              background: "var(--accent-primary)",
-              color: "#ffffff",
-            }}
-            onMouseEnter={e => (e.currentTarget.style.background = "var(--accent-primary-hover)")}
-            onMouseLeave={e => (e.currentTarget.style.background = "var(--accent-primary)")}
-          >
-            Get a Quote <span aria-hidden="true">↗</span>
-          </a>
+          {/* Auth actions */}
+          {!isLoading && isAuthenticated && user ? (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => navigate(ROUTES.DASHBOARD)}
+                className="max-w-[140px] truncate rounded-lg px-3 py-2 text-xs font-semibold transition"
+                style={{
+                  border: "1px solid var(--accent-soft-border)",
+                  background: "var(--accent-soft-bg)",
+                  color: "var(--accent-text)",
+                }}
+                title={user.email}
+              >
+                {user.name}
+              </button>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="rounded-lg px-3.5 py-2 text-xs font-semibold transition"
+                style={{
+                  border: `1px solid ${hdrToggleBorder}`,
+                  background: hdrToggleBg,
+                  color: hdrSecond,
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate(ROUTES.LOGIN)}
+                className="rounded-lg px-3.5 py-2 text-sm font-semibold transition"
+                style={{
+                  border: `1px solid ${hdrToggleBorder}`,
+                  background: hdrToggleBg,
+                  color: hdrPrimary,
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(ROUTES.REGISTER)}
+                className="rounded-lg px-4 py-2 text-sm font-bold text-white transition"
+                style={{ background: "var(--accent-primary)" }}
+                onMouseEnter={e => (e.currentTarget.style.background = "var(--accent-primary-hover)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "var(--accent-primary)")}
+              >
+                Register
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ── Mobile menu toggle ── */}
@@ -269,13 +313,72 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
               </button>
             )}
 
+            {!isLoading && isAuthenticated && user ? (
+              <div className="flex flex-col gap-2">
+                <div
+                  className="rounded-lg px-4 py-2.5 text-xs"
+                  style={{
+                    border: "1px solid var(--accent-soft-border)",
+                    background: "var(--accent-soft-bg)",
+                    color: hdrPrimary,
+                  }}
+                >
+                  Signed in as <strong>{user.name}</strong> ({user.email})
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    void signOut();
+                  }}
+                  className="rounded-lg px-5 py-3 text-center text-sm font-semibold"
+                  style={{
+                    border: `1px solid ${hdrToggleBorder}`,
+                    background: hdrToggleBg,
+                    color: hdrPrimary,
+                  }}
+                >
+                  Sign Out
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate(ROUTES.LOGIN);
+                  }}
+                  className="rounded-lg px-4 py-3 text-center text-sm font-semibold"
+                  style={{
+                    border: `1px solid ${hdrToggleBorder}`,
+                    background: hdrToggleBg,
+                    color: hdrPrimary,
+                  }}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate(ROUTES.REGISTER);
+                  }}
+                  className="rounded-lg px-4 py-3 text-center text-sm font-bold text-white"
+                  style={{ background: "var(--accent-primary)" }}
+                >
+                  Register
+                </button>
+              </div>
+            )}
+
             <a
               href="#contact"
               onClick={() => setMenuOpen(false)}
               className="rounded-lg px-5 py-3 text-center text-sm font-bold"
               style={{
-                background: "var(--accent-primary)",
-                color: "#ffffff",
+                border: `1px solid ${hdrToggleBorder}`,
+                color: hdrPrimary,
               }}
             >
               Get a Quote ↗

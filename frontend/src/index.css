@@ -326,3 +326,36 @@ a {
   color: #ffffff;
   background: var(--accent-primary);
 }
+
+@keyframes error-card-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes error-progress-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.error-popup-card {
+  animation: error-card-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.error-popup-progress {
+  transform-origin: left center;
+  animation: error-progress-shrink 6.5s linear forwards;
+}
+
+.error-popup-card:hover .error-popup-progress {
+  animation-play-state: paused;
+}

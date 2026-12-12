@@ -16,6 +16,7 @@ import {
   WrenchIcon,
 } from "../../components/dashboard/DashboardIcons";
 import { createMyOrder } from "../../lib/api";
+import { getErrorMessage } from "../../lib/errors";
 import { formatDate, formatEnumLabel, formatInr } from "../../lib/format";
 import type {
   DealerRecord,
@@ -186,7 +187,7 @@ export default function DealerDashboard({
       setOrderNotes("");
       setFeedback("Bulk dealer order submitted for dispatch confirmation.");
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "Could not create bulk order.");
+      setFeedback(getErrorMessage(err, "Could not create bulk order."));
     } finally {
       setSubmitting(false);
     }
