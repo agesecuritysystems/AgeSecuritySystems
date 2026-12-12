@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { useTheme, type Accent } from "../../context/ThemeContext";
+import type { DashboardLayoutRole } from "../../types/dashboard";
 
 const links = [
   { label: "Services", href: "#services" },
@@ -14,7 +15,11 @@ const accentOptions: { value: Accent; label: string; dot: string }[] = [
   { value: "seagreen", label: "Sea Green", dot: "#10b981" },
 ];
 
-export default function Header() {
+interface HeaderProps {
+  onOpenDashboard?: (role?: DashboardLayoutRole) => void;
+}
+
+export default function Header({ onOpenDashboard }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { theme, accent, toggleTheme, setAccent } = useTheme();
 
@@ -144,6 +149,22 @@ export default function Header() {
             )}
           </button>
 
+          {/* Portal Dashboard button */}
+          {onOpenDashboard && (
+            <button
+              type="button"
+              onClick={() => onOpenDashboard()}
+              className="rounded-lg px-4 py-2.5 text-sm font-semibold transition"
+              style={{
+                border: `1px solid ${hdrToggleBorder}`,
+                background: hdrToggleBg,
+                color: hdrPrimary,
+              }}
+            >
+              Dashboard
+            </button>
+          )}
+
           {/* CTA button */}
           <a
             href="#contact"
@@ -229,6 +250,24 @@ export default function Header() {
             >
               {isDark ? "☀ Light mode" : "🌙 Dark mode"}
             </button>
+
+            {onOpenDashboard && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenDashboard();
+                }}
+                className="rounded-lg px-5 py-3 text-center text-sm font-semibold"
+                style={{
+                  border: `1px solid ${hdrToggleBorder}`,
+                  background: hdrToggleBg,
+                  color: hdrPrimary,
+                }}
+              >
+                Open Dashboard
+              </button>
+            )}
 
             <a
               href="#contact"
