@@ -31,7 +31,7 @@ import {
 import AdminDashboard from "../features/dashboard/AdminDashboard";
 import DealerDashboard from "../features/dashboard/DealerDashboard";
 import UserDashboard from "../features/dashboard/UserDashboard";
-import DashboardShell, { type DashboardNavItem } from "../layouts/DashboardShell";
+import DashboardShell, { type DashboardNavItem } from "../layouts/DashboardLayout";
 import { useAuth } from "../hooks/useAuth";
 import {
   fetchAdminDealers,
