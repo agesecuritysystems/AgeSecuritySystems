@@ -1,0 +1,1 @@
+// Checks whether a user has the required role before accessing a particular page.
