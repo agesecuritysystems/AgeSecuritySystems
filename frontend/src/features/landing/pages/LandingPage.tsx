@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../auth/hooks/useAuth";
 
@@ -110,6 +110,12 @@ export default function LandingPage() {
                 <p className="text-[11px] text-slate-400">{user.email}</p>
               </div>
             )}
+            <Link
+              to="/dashboard"
+              className="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
+            >
+              Dashboard
+            </Link>
             <button
               type="button"
               onClick={() => void handleLogout()}
@@ -146,9 +152,15 @@ export default function LandingPage() {
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
+                <Link
+                  to="/dashboard"
+                  className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
+                >
+                  Open Dashboard
+                </Link>
                 <a
                   href="#products"
-                  className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-800"
                 >
                   Browse Equipment
                 </a>
