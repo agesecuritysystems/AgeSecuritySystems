@@ -14,6 +14,14 @@ export const updateUserProfileSchema = z
   );
 
 // Assign a role to a user
+export const userRoleEnum = z.enum(["CUSTOMER", "DEALER", "STAFF", "ADMIN"]);
+
 export const assignUserRoleSchema = z.object({
-  role: z.enum(["CUSTOMER", "DEALER", "STAFF", "ADMIN"]),
+  role: userRoleEnum,
+});
+
+// Route param schema for revoking a role from a user
+export const roleParamSchema = z.object({
+  id: z.string().min(1),
+  role: userRoleEnum,
 });

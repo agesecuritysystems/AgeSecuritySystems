@@ -1,9 +1,13 @@
 import { prisma } from "../../common/config/db/prisma.js";
+import ApiError from "../../common/utils/api-error.js";
+import type { UserRole } from "../../../generated/prisma/enums";
 
 import type {
   UpdateUserProfileInput,
   AssignUserRoleInput,
 } from "./user.types.js";
+
+const DEFAULT_USER_ROLE: UserRole = "CUSTOMER";
 
 // Get logged-in user's profile
 export const getCurrentUser = async (userId: string) => {
@@ -121,11 +125,20 @@ export const getUserById = async (userId: string) => {
   });
 };
 
-// Assign a role to a user (admin)
+// Assign a role to a user (admin only)
 export const assignUserRole = async (
   userId: string,
   data: AssignUserRoleInput,
 ) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+
+  if (!user) {
+    throw ApiError.notFound("User not found");
+  }
+
   return prisma.userRoleAssignment.upsert({
     where: {
       userId_role: {
@@ -133,12 +146,58 @@ export const assignUserRole = async (
         role: data.role,
       },
     },
-
     update: {},
-
     create: {
       userId,
       role: data.role,
     },
+  });
+};
+
+// Revoke a role from a user (admin only)
+export const revokeUserRole = async (
+  actorUserId: string,
+  targetUserId: string,
+  role: UserRole,
+) => {
+  if (actorUserId === targetUserId && role === "ADMIN") {
+    throw ApiError.badRequest("Admins cannot remove their own ADMIN role");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true },
+    });
+
+    if (!user) {
+      throw ApiError.notFound("User not found");
+    }
+
+    await tx.userRoleAssignment.deleteMany({
+      where: {
+        userId: targetUserId,
+        role,
+      },
+    });
+
+    // Guarantee every user retains at least the default CUSTOMER role
+    const remaining = await tx.userRoleAssignment.count({
+      where: { userId: targetUserId },
+    });
+
+    if (remaining === 0) {
+      await tx.userRoleAssignment.create({
+        data: {
+          userId: targetUserId,
+          role: DEFAULT_USER_ROLE,
+        },
+      });
+    }
+
+    return tx.userRoleAssignment.findMany({
+      where: { userId: targetUserId },
+      select: { role: true },
+    });
   });
 };

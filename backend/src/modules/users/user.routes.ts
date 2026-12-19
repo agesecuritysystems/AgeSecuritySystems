@@ -3,11 +3,12 @@ import { Router } from "express";
 import {
     requireAuth,
     requireRole,
-} from "../auth/auth.middleware";
+} from "../auth/auth.middleware.js";
 
 import {
     validateUpdateUserProfile,
     validateAssignUserRole,
+    validateRoleParams,
 } from "./user.validator.js";
 
 import {
@@ -16,6 +17,7 @@ import {
     listUsers,
     getUser,
     updateUserRole,
+    deleteUserRole,
 } from "./user.controller.js";
 
 const router: Router = Router();
@@ -51,6 +53,14 @@ router.patch(
     requireRole("ADMIN"),
     validateAssignUserRole,
     updateUserRole,
+);
+
+router.delete(
+    "/:id/role/:role",
+    requireAuth,
+    requireRole("ADMIN"),
+    validateRoleParams,
+    deleteUserRole,
 );
 
 export default router;

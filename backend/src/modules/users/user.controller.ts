@@ -8,7 +8,9 @@ import {
     getAllUsers,
     getUserById,
     assignUserRole,
+    revokeUserRole,
 } from "./user.service.js";
+import type { UserRole } from "../../../generated/prisma/enums";
 
 // Get logged-in user's profile
 export const getMyProfile: RequestHandler = async (
@@ -118,5 +120,29 @@ export const updateUserRole: RequestHandler = async (
         success: true,
         message: "User role assigned successfully",
         data: assignment,
+    });
+};
+
+// Revoke role from user (admin)
+export const deleteUserRole: RequestHandler = async (
+    _req,
+    res,
+) => {
+    const session = res.locals.auth as AuthSession;
+    const { id, role } = res.locals.roleParams as {
+        id: string;
+        role: UserRole;
+    };
+
+    const remainingRoles = await revokeUserRole(
+        session.user.id,
+        id,
+        role,
+    );
+
+    res.status(200).json({
+        success: true,
+        message: "User role revoked successfully",
+        data: remainingRoles,
     });
 };
