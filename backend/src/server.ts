@@ -1,6 +1,6 @@
 import "dotenv/config"
 
-import createServer from "./app"
+import createServer from "./app.js"
 
 const PORT = Number(process.env.PORT) || 5000
 
