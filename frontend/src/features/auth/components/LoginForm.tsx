@@ -34,7 +34,7 @@ export default function LoginForm() {
         return;
       }
 
-      navigate("/dashboard", { replace: true });
+      navigate("/", { replace: true });
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

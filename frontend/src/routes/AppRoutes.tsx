@@ -1,12 +1,11 @@
 // Connects all authentication pages and routes.
 
-
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import LoginPage from "../features/auth/pages/LoginPage";
 import RegisterPage from "../features/auth/pages/RegisterPage";
 import ProtectedRoute from "../features/auth/components/ProtectedRoute";
-// import DashboardPage from "../pages/DashboardPage";
+import LandingPage from "../features/landing/pages/LandingPage";
 
 export default function AppRoutes() {
   return (
@@ -17,11 +16,8 @@ export default function AppRoutes() {
 
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
-        {/* <Route path="/dashboard" element={<DashboardPage />} /> */}
+        <Route path="/" element={<LandingPage />} />
       </Route>
-
-      {/* Default route */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
       {/* Unknown route */}
       <Route path="*" element={<Navigate to="/" replace />} />

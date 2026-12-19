@@ -43,7 +43,7 @@ export default function RegisterForm() {
         return;
       }
 
-      navigate("/dashboard", { replace: true });
+      navigate("/", { replace: true });
     } catch {
       setError("Unable to create your account. Please try again.");
     } finally {

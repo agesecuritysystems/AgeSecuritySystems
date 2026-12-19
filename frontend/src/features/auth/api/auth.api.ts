@@ -12,7 +12,7 @@ export const loginWithEmail = async (
   return authClient.signIn.email({
     email,
     password,
-    callbackURL: "/dashboard",
+    callbackURL: "/",
   });
 };
 
@@ -26,7 +26,7 @@ export const registerWithEmail = async (
     name,
     email,
     password,
-    callbackURL: "/dashboard",
+    callbackURL: "/",
   });
 };
 
@@ -34,7 +34,7 @@ export const registerWithEmail = async (
 export const loginWithGoogle = async () => {
   return authClient.signIn.social({
     provider: "google",
-    callbackURL: `${window.location.origin}/dashboard`,
+    callbackURL: `${window.location.origin}/`,
     errorCallbackURL: `${window.location.origin}/login?error=oauth`,
   });
 };
