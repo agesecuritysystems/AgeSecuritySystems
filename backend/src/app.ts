@@ -1,5 +1,5 @@
 import express, { type Application } from "express"
-import { authHandler } from "./modules/auth/auth.routes"
+import { authHandler } from "./modules/auth/auth.routes.js"
 import cors from "cors"
 
 
