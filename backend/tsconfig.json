@@ -8,12 +8,14 @@
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
     // "module": "nodenext",   // (changed for prisma set up)
-     "module": "ESNext",
-     "moduleResolution": "bundler",  
-     "esModuleInterop": true, // (add for prisma set up)
-    "ignoreDeprecations": "6.0",// (add for prisma set up)
+    //  "module": "ESNext",
+    //  "moduleResolution": "bundler",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "esModuleInterop": true, // (add for prisma set up)
+    "ignoreDeprecations": "6.0", // (add for prisma set up)
     // "target": "esnext",
-     "target": "ES2023",   // (changed for prisma set up)
+    "target": "ES2023", // (changed for prisma set up)
     "types": ["node"],
     // For nodejs:
     // "lib": ["esnext"],
@@ -44,8 +46,8 @@
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
-    "skipLibCheck": true,
+    "skipLibCheck": true
   },
-   "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

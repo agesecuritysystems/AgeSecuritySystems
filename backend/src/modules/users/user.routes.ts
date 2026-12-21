@@ -3,7 +3,7 @@ import { Router } from "express";
 import {
     requireAuth,
     requireRole,
-} from "../auth/auth.middleware";
+} from "../auth/auth.middleware.js";
 
 import {
     validateUpdateUserProfile,

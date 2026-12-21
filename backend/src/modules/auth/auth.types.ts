@@ -1,5 +1,5 @@
-import type { UserRole } from "../../../generated/prisma/enums";
-import { auth } from "./auth";
+import type { UserRole } from "../../../generated/prisma/enums.js";
+import { auth } from "./auth.js";
 
 export type AuthSession = typeof auth.$Infer.Session; // correct session type from better-auth
 

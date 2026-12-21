@@ -1,5 +1,5 @@
-import { prisma } from "../../common/config/db/prisma";
-import type { UpdateProfileInput } from "./auth.schema";
+import { prisma } from "../../common/config/db/prisma.js";
+import type { UpdateProfileInput } from "./auth.schema.js";
 
 // Get the current user's profile
 export const getCurrentUser = async (userId: string) => {

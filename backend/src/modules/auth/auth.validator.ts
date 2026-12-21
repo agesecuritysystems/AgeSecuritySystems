@@ -1,5 +1,5 @@
 import type {RequestHandler } from "express"
-import { updateProfileSchema } from "./auth.schema"
+import { updateProfileSchema } from "./auth.schema.js"
 
 export const validateUpdateProfile: RequestHandler = (
     req,
