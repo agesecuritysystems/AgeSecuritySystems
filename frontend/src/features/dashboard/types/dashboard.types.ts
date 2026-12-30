@@ -1,6 +1,8 @@
 // TypeScript contracts for the Dashboard feature.
 // Mirrors the backend dashboard module response shapes — zero demo data.
 
+export type DashboardLayoutRole = "user" | "dealer" | "admin";
+
 export type DashboardSectionKey =
   | "overview"
   | "orders"

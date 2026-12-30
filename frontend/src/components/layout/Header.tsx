@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useTheme, type Accent } from "../../context/ThemeContext";
-import { useAuth } from "../../hooks/useAuth";
-import { navigate, ROUTES } from "../../routes/paths";
-import type { DashboardLayoutRole } from "../../types/dashboard";
+import { useNavigate } from "react-router-dom";
+import { useTheme, type Accent } from "../../context/theme-context";
+import { useAuth } from "../../features/auth/hooks/useAuth";
+import { ROUTE_PATHS } from "../../routes/routePaths";
+import type { DashboardLayoutRole } from "../../features/dashboard/types/dashboard.types";
 
 const links = [
   { label: "Services", href: "#services" },
@@ -22,8 +23,10 @@ interface HeaderProps {
 
 export default function Header({ onOpenDashboard }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
   const { theme, accent, toggleTheme, setAccent } = useTheme();
-  const { user, isAuthenticated, isLoading, signOut } = useAuth();
+  const { user, isLoading, logout } = useAuth();
+  const isAuthenticated = Boolean(user);
 
   /*
    * Header always sits over the dark video background (dark glass overlay).
@@ -172,7 +175,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => navigate(ROUTES.DASHBOARD)}
+                onClick={() => navigate(ROUTE_PATHS.dashboard.root)}
                 className="max-w-[140px] truncate rounded-lg px-3 py-2 text-xs font-semibold transition"
                 style={{
                   border: "1px solid var(--accent-soft-border)",
@@ -185,7 +188,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
               </button>
               <button
                 type="button"
-                onClick={() => void signOut()}
+                onClick={() => void logout()}
                 className="rounded-lg px-3.5 py-2 text-xs font-semibold transition"
                 style={{
                   border: `1px solid ${hdrToggleBorder}`,
@@ -200,7 +203,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => navigate(ROUTES.LOGIN)}
+                onClick={() => navigate(ROUTE_PATHS.auth.login)}
                 className="rounded-lg px-3.5 py-2 text-sm font-semibold transition"
                 style={{
                   border: `1px solid ${hdrToggleBorder}`,
@@ -212,7 +215,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
               </button>
               <button
                 type="button"
-                onClick={() => navigate(ROUTES.REGISTER)}
+                onClick={() => navigate(ROUTE_PATHS.auth.register)}
                 className="rounded-lg px-4 py-2 text-sm font-bold text-white transition"
                 style={{ background: "var(--accent-primary)" }}
                 onMouseEnter={e => (e.currentTarget.style.background = "var(--accent-primary-hover)")}
@@ -329,7 +332,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
-                    void signOut();
+                    void logout();
                   }}
                   className="rounded-lg px-5 py-3 text-center text-sm font-semibold"
                   style={{
@@ -347,7 +350,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
-                    navigate(ROUTES.LOGIN);
+                    navigate(ROUTE_PATHS.auth.login);
                   }}
                   className="rounded-lg px-4 py-3 text-center text-sm font-semibold"
                   style={{
@@ -362,7 +365,7 @@ export default function Header({ onOpenDashboard }: HeaderProps) {
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
-                    navigate(ROUTES.REGISTER);
+                    navigate(ROUTE_PATHS.auth.register);
                   }}
                   className="rounded-lg px-4 py-3 text-center text-sm font-bold text-white"
                   style={{ background: "var(--accent-primary)" }}
