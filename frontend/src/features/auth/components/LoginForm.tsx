@@ -1,15 +1,23 @@
-// 	Handles email/password login. This handles normal email/password sign-in.
-
 
 import { useState } from "react";
-import type React from "react";
+import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { loginWithEmail } from "../api/auth.api";
 import GoogleAuthButton from "./GoogleAuthButton";
 import AuthErrorMessage from "./AuthErrorMessage";
 
-export default function LoginForm() {
+interface LoginFormProps {
+  onSuccess?: () => void;
+  onCancel?: () => void;
+  onSwitchToRegister?: () => void;
+}
+
+export default function LoginForm({
+  onSuccess,
+  onCancel,
+  onSwitchToRegister,
+}: LoginFormProps) {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -18,23 +26,31 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = async (event: Parameters<
-  NonNullable<React.ComponentProps<"form">["onSubmit"]>
->[0]) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (loading) return;
 
     setLoading(true);
     setError("");
 
     try {
-      const result = await loginWithEmail(email, password);
+      const result = await loginWithEmail(email.trim(), password);
 
       if (result.error) {
-       setError(result.error.message ?? "Login failed. Please try again.");
+        setError(
+          result.error.message ?? "Login failed. Please try again."
+        );
         return;
       }
 
-      navigate("/", { replace: true });
+      // Modal usage: notify the parent component.
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        // Standalone page usage: navigate after login.
+        navigate("/", { replace: true });
+      }
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -55,43 +71,51 @@ export default function LoginForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="login-email"
+            className="mb-1 block text-sm font-medium"
+          >
             Email address
           </label>
 
           <input
-            id="email"
+            id="login-email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
+            disabled={loading}
             required
-            className="w-full rounded-md border px-3 py-3"
+            className="w-full rounded-md border px-3 py-3 disabled:opacity-50"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="login-password"
+            className="mb-1 block text-sm font-medium"
+          >
             Password
           </label>
 
           <input
-            id="password"
+            id="login-password"
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             placeholder="Enter your password"
             autoComplete="current-password"
+            disabled={loading}
             required
-            className="w-full rounded-md border px-3 py-3"
+            className="w-full rounded-md border px-3 py-3 disabled:opacity-50"
           />
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-md bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          className="w-full rounded-md bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? "Signing in..." : "Sign in"}
         </button>
@@ -107,10 +131,34 @@ export default function LoginForm() {
 
       <p className="text-center text-sm text-gray-600">
         Don't have an account?{" "}
-        <Link to="/register" className="font-semibold text-blue-600">
-          Create account
-        </Link>
+        {onSwitchToRegister ? (
+          <button
+            type="button"
+            onClick={onSwitchToRegister}
+            className="font-semibold text-blue-600 hover:underline"
+          >
+            Create account
+          </button>
+        ) : (
+          <Link
+            to="/register"
+            className="font-semibold text-blue-600 hover:underline"
+          >
+            Create account
+          </Link>
+        )}
       </p>
+
+      {onCancel && (
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={loading}
+          className="w-full rounded-md border px-4 py-2 text-sm font-medium transition hover:bg-gray-50 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-// Handles account registration.
 
+// Handles email/password account registration.
 
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,7 +8,17 @@ import { registerWithEmail } from "../api/auth.api";
 import GoogleAuthButton from "./GoogleAuthButton";
 import AuthErrorMessage from "./AuthErrorMessage";
 
-export default function RegisterForm() {
+interface RegisterFormProps {
+  onSuccess?: () => void;
+  onCancel?: () => void;
+  onSwitchToLogin?: () => void;
+}
+
+export default function RegisterForm({
+  onSuccess,
+  onCancel,
+  onSwitchToLogin,
+}: RegisterFormProps) {
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
@@ -21,7 +31,18 @@ export default function RegisterForm() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (loading) return;
+
     setError("");
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName) {
+      setError("Please enter your full name.");
+      return;
+    }
 
     if (password.length < 8) {
       setError("Password must contain at least 8 characters.");
@@ -36,14 +57,27 @@ export default function RegisterForm() {
     setLoading(true);
 
     try {
-      const result = await registerWithEmail(name, email, password);
+      const result = await registerWithEmail(
+        trimmedName,
+        trimmedEmail,
+        password
+      );
 
       if (result.error) {
-        setError(result.error.message ?? "Registration failed. Please try again.");
+        setError(
+          result.error.message ??
+            "Registration failed. Please try again."
+        );
         return;
       }
 
-      navigate("/", { replace: true });
+      // Modal usage: notify AuthModal about successful registration.
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        // Standalone registration page.
+        navigate("/", { replace: true });
+      }
     } catch {
       setError("Unable to create your account. Please try again.");
     } finally {
@@ -64,82 +98,95 @@ export default function RegisterForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="name" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="register-name"
+            className="mb-1 block text-sm font-medium"
+          >
             Full name
           </label>
 
           <input
-            id="name"
+            id="register-name"
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(event) => setName(event.target.value)}
             placeholder="Your full name"
             autoComplete="name"
+            disabled={loading}
             required
-            className="w-full rounded-md border px-3 py-3"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="email" className="mb-1 block text-sm font-medium">
-            Email address
-          </label>
-
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            autoComplete="email"
-            required
-            className="w-full rounded-md border px-3 py-3"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-medium">
-            Password
-          </label>
-
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="At least 8 characters"
-            autoComplete="new-password"
-            minLength={8}
-            required
-            className="w-full rounded-md border px-3 py-3"
+            className="w-full rounded-md border px-3 py-3 disabled:opacity-50"
           />
         </div>
 
         <div>
           <label
-            htmlFor="confirmPassword"
+            htmlFor="register-email"
+            className="mb-1 block text-sm font-medium"
+          >
+            Email address
+          </label>
+
+          <input
+            id="register-email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
+            disabled={loading}
+            required
+            className="w-full rounded-md border px-3 py-3 disabled:opacity-50"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="register-password"
+            className="mb-1 block text-sm font-medium"
+          >
+            Password
+          </label>
+
+          <input
+            id="register-password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+            minLength={8}
+            disabled={loading}
+            required
+            className="w-full rounded-md border px-3 py-3 disabled:opacity-50"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="register-confirm-password"
             className="mb-1 block text-sm font-medium"
           >
             Confirm password
           </label>
 
           <input
-            id="confirmPassword"
+            id="register-confirm-password"
             type="password"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={(event) => setConfirmPassword(event.target.value)}
             placeholder="Enter password again"
             autoComplete="new-password"
             minLength={8}
+            disabled={loading}
             required
-            className="w-full rounded-md border px-3 py-3"
+            className="w-full rounded-md border px-3 py-3 disabled:opacity-50"
           />
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-md bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          className="w-full rounded-md bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? "Creating account..." : "Create account"}
         </button>
@@ -155,10 +202,34 @@ export default function RegisterForm() {
 
       <p className="text-center text-sm text-gray-600">
         Already have an account?{" "}
-        <Link to="/login" className="font-semibold text-blue-600">
-          Sign in
-        </Link>
+        {onSwitchToLogin ? (
+          <button
+            type="button"
+            onClick={onSwitchToLogin}
+            className="font-semibold text-blue-600 hover:underline"
+          >
+            Sign in
+          </button>
+        ) : (
+          <Link
+            to="/login"
+            className="font-semibold text-blue-600 hover:underline"
+          >
+            Sign in
+          </Link>
+        )}
       </p>
+
+      {onCancel && (
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={loading}
+          className="w-full rounded-md border px-4 py-2 text-sm font-medium transition hover:bg-gray-50 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+      )}
     </div>
   );
 }

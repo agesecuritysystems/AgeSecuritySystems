@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CloseIcon } from "../dashboard/DashboardIcons";
 import type { AppErrorCode, AppErrorDescriptor } from "../../lib/errors";
-import { navigate } from "../../routes/paths";
+import { useNavigate } from "react-router-dom";
 
 interface ErrorPopupCardProps {
   error: AppErrorDescriptor;
@@ -38,7 +38,15 @@ const severityPalette: Record<
 function ErrorCategoryIcon({ code }: { code: AppErrorCode }) {
   if (code === "NETWORK_ERROR" || code === "TIMEOUT_ERROR") {
     return (
-      <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        className="h-4 w-4"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M2 2l20 20" />
         <path d="M8.5 16.5a5 5 0 0 1 7 0" />
         <path d="M5 13a10 10 0 0 1 5.17-2.66" />
@@ -50,16 +58,36 @@ function ErrorCategoryIcon({ code }: { code: AppErrorCode }) {
 
   if (code === "UNAUTHORIZED" || code === "FORBIDDEN") {
     return (
-      <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        className="h-4 w-4"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <rect x="3" y="11" width="18" height="11" rx="2" />
         <path d="M7 11V7a5 5 0 0 1 9.9-1" />
       </svg>
     );
   }
 
-  if (code === "VALIDATION_ERROR" || code === "CONFLICT" || code === "RATE_LIMITED") {
+  if (
+    code === "VALIDATION_ERROR" ||
+    code === "CONFLICT" ||
+    code === "RATE_LIMITED"
+  ) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        className="h-4 w-4"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
         <path d="M12 9v4" />
         <path d="M12 17h.01" />
@@ -68,7 +96,15 @@ function ErrorCategoryIcon({ code }: { code: AppErrorCode }) {
   }
 
   return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className="h-4 w-4"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="10" />
       <path d="M12 8v4" />
       <path d="M12 16h.01" />
@@ -86,16 +122,20 @@ export default function ErrorPopupCard({
   durationMs,
   onDismiss,
 }: ErrorPopupCardProps) {
+  const navigate = useNavigate();
+
   const [paused, setPaused] = useState(false);
   const [remainingMs, setRemainingMs] = useState(durationMs);
+
   const palette = severityPalette[error.severity];
 
   const handleActionClick = useCallback(() => {
     if (error.actionRoute) {
       navigate(error.actionRoute);
     }
+
     onDismiss(error.id);
-  }, [error.actionRoute, error.id, onDismiss]);
+  }, [error.actionRoute, error.id, navigate, onDismiss]);
 
   useEffect(() => {
     if (paused) return;
@@ -114,7 +154,8 @@ export default function ErrorPopupCard({
 
   const showAction =
     Boolean(error.actionLabel && error.actionRoute) &&
-    (typeof window === "undefined" || window.location.pathname !== error.actionRoute);
+    (typeof window === "undefined" ||
+      window.location.pathname !== error.actionRoute);
 
   return (
     <div
@@ -194,7 +235,10 @@ export default function ErrorPopupCard({
                 }}
               >
                 {error.details.map((detail, idx) => (
-                  <li key={`${error.id}-d-${idx}`} className="flex items-start gap-1.5">
+                  <li
+                    key={`${error.id}-d-${idx}`}
+                    className="flex items-start gap-1.5"
+                  >
                     <span style={{ color: palette.accent }}>•</span>
                     <span>{detail}</span>
                   </li>
@@ -233,7 +277,10 @@ export default function ErrorPopupCard({
       </div>
 
       {/* Auto-dismiss countdown bar */}
-      <div className="h-0.5 w-full" style={{ background: "var(--border-subtle)" }}>
+      <div
+        className="h-0.5 w-full"
+        style={{ background: "var(--border-subtle)" }}
+      >
         <div
           className="error-popup-progress h-full w-full"
           style={{
